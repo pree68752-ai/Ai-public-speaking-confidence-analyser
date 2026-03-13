@@ -1,0 +1,72 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Session History | SpeakIQ{% endblock %}
+{% block sub_title %}Review your past performances{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem">
+        <h3>Previous Sessions</h3>
+        <div style="display: flex; gap: 1rem">
+            <select id="sort-order" class="btn" style="background: #0f172a; border: 1px solid #334155; color: white">
+                <option value="recent">Most Recent</option>
+                <option value="score">Highest Score</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="history-table-container">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 1px solid #334155; color: var(--text-muted);">
+                    <th style="padding: 1rem;">Date</th>
+                    <th style="padding: 1rem;">Type</th>
+                    <th style="padding: 1rem;">Duration</th>
+                    <th style="padding: 1rem;">Overall Score</th>
+                    <th style="padding: 1rem;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="history-body">
+                <!-- Rows -->
+            </tbody>
+        </table>
+        <div id="no-history" style="display: none; text-align: center; padding: 4rem;">
+            <i class="fas fa-folder-open" style="font-size: 3rem; color: #334155; margin-bottom: 1rem"></i>
+            <p style="color: var(--text-muted)">You haven't coaching sessions yet.</p>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary" style="margin-top: 1rem">Start Now</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function loadHistory() {
+        const res = await fetch("/api/sessions/");
+        if (res.ok) {
+            const sessions = await res.json();
+            const body = document.getElementById('history-body');
+            
+            if (sessions.length === 0) {
+                document.getElementById('no-history').style.display = 'block';
+                return;
+            }
+
+            body.innerHTML = sessions.map(s => `
+                <tr style="border-bottom: 1px solid #1e293b; transition: background 0.2s" class="history-row">
+                    <td style="padding: 1rem;">${new Date(s.timestamp).toLocaleDateString()} ${new Date(s.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
+                    <td style="padding: 1rem;"><span style="text-transform: capitalize; font-size: 0.85rem; padding: 0.2rem 0.6rem; background: rgba(99, 102, 241, 0.1); border-radius: 1rem">${s.input_type.replace('_', ' ')}</span></td>
+                    <td style="padding: 1rem;">${Math.floor(s.duration / 60)}m ${Math.round(s.duration % 60)}s</td>
+                    <td style="padding: 1rem;"><strong style="color: ${s.overall_score >= 80 ? '#10b981' : (s.overall_score >= 60 ? '#fbbf24' : '#ef4444')}">${s.overall_score}</strong></td>
+                    <td style="padding: 1rem;"><a href="/results/${s.id}/" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem">View Report</a></td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    loadHistory();
+</script>
+<style>
+    .history-row:hover { background: rgba(255, 255, 255, 0.02); }
+</style>
+{% endblock %}

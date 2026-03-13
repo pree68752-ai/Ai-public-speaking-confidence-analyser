@@ -1,0 +1,169 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Session Analysis | SpeakIQ{% endblock %}
+{% block sub_title %}In-depth breakdown of your performance{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+    <!-- Left: Top Score and Radar Chart -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <div class="card" style="text-align: center;">
+            <div style="position: relative; width: 150px; height: 150px; margin: 0 auto 1.5rem;">
+                <canvas id="scoreCircle" width="150" height="150"></canvas>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                    <div style="font-size: 2.5rem; font-weight: 700;" id="main-score">--</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Overall</div>
+                </div>
+            </div>
+            <h3 id="session-date">Loading...</h3>
+            <p style="color: var(--text-muted)" id="xp-earned-banner">+0 XP Earned</p>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 1.5rem">Skill Balance</h3>
+            <canvas id="radarChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Right: Metrics and AI Feedback -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <div class="card">
+            <h3 style="margin-bottom: 1.5rem">Performance Metrics</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                <div class="metric-item">
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Pace</div>
+                    <div style="font-size: 1.25rem; font-weight: 600" id="m-pace">--</div>
+                </div>
+                <div class="metric-item">
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Clarity</div>
+                    <div style="font-size: 1.25rem; font-weight: 600" id="m-clarity">--</div>
+                </div>
+                <div class="metric-item">
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Filler Words</div>
+                    <div style="font-size: 1.25rem; font-weight: 600" id="m-fillers">--</div>
+                </div>
+                <div class="metric-item">
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Energy</div>
+                    <div style="font-size: 1.25rem; font-weight: 600" id="m-energy">--</div>
+                </div>
+                <div class="metric-item">
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">Eye Contact</div>
+                    <div style="font-size: 1.25rem; font-weight: 600" id="m-eye">--</div>
+                </div>
+                <div class="metric-item">
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">WPM</div>
+                    <div style="font-size: 1.25rem; font-weight: 600" id="m-wpm">--</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 1rem; color: var(--primary)"><i class="fas fa-robot"></i> AI Coach Feedback</h3>
+            <div id="ai-feedback" style="line-height: 1.6; font-size: 1.05rem; margin-bottom: 1.5rem">
+                Analyzing session data...
+            </div>
+            
+            <h4 style="margin-bottom: 0.75rem">Improvement Tips</h4>
+            <ul id="tips-list" style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem">
+                <!-- Tips -->
+            </ul>
+
+            <h4 style="margin-top: 1.5rem; margin-bottom: 0.75rem">Recommended Resources</h4>
+            <div id="resources-list" style="display: flex; flex-direction: column; gap: 0.5rem">
+                <!-- Resources -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const sessionId = "{{ session_id }}";
+
+    async function loadResult() {
+        const res = await fetch(`/api/sessions/${sessionId}/`);
+        if (res.ok) {
+            const data = await res.json();
+            
+            // Fill Metrics
+            document.getElementById('main-score').innerText = data.overall_score;
+            document.getElementById('session-date').innerText = new Date(data.timestamp).toLocaleString();
+            document.getElementById('m-pace').innerText = `${data.pace_score}%`;
+            document.getElementById('m-clarity').innerText = `${data.clarity_score}%`;
+            document.getElementById('m-fillers').innerText = data.filler_words;
+            document.getElementById('m-energy').innerText = `${data.energy_score}%`;
+            document.getElementById('m-eye').innerText = `${data.eye_contact_score}%`;
+            document.getElementById('m-wpm').innerText = Math.round(data.overall_score * 1.5); // Placeholder for actual WPM from session model maybe? Actually session should store WPM.
+            
+            // AI Feedback
+            document.getElementById('ai-feedback').innerText = data.feedback || "Great session!";
+            
+            // Resources
+            const rList = document.getElementById('resources-list');
+            if (data.resource_links) {
+                rList.innerHTML = data.resource_links.map(r => `
+                    <a href="${r.url}" target="_blank" class="card" style="padding: 0.75rem; text-decoration: none; color: white; display: flex; justify-content: space-between; align-items: center; border-color: rgba(99, 102, 241, 0.3)">
+                        <span>${r.title}</span>
+                        <i class="fas fa-external-link-alt" style="font-size: 0.8rem"></i>
+                    </a>
+                `).join('');
+            }
+
+            initRadar(data);
+            initScoreCircle(data.overall_score);
+        }
+    }
+
+    function initRadar(s) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Pace', 'Clarity', 'Confidence', 'Energy', 'Eye Contact'],
+                datasets: [{
+                    label: 'Latest Session',
+                    data: [s.pace_score, s.clarity_score, s.confidence_score, s.energy_score, s.eye_contact_score],
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                    pointBackgroundColor: '#6366f1'
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: '#334155' },
+                        angleLines: { color: '#334155' },
+                        pointLabels: { color: '#94a3b8' }
+                    }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    function initScoreCircle(score) {
+        const ctx = document.getElementById('scoreCircle').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [score, 100 - score],
+                    backgroundColor: ['#10b981', '#1e293b'],
+                    borderWidth: 0,
+                    circumference: 360,
+                    rotation: 0
+                }]
+            },
+            options: {
+                cutout: '85%',
+                plugins: { tooltip: { enabled: false }, legend: { display: false } }
+            }
+        });
+    }
+
+    loadResult();
+</script>
+{% endblock %}

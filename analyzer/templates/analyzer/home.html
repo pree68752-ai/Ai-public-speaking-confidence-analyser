@@ -1,0 +1,70 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Home | SpeakIQ{% endblock %}
+{% block page_title %}Welcome to SpeakIQ{% endblock %}
+{% block sub_title %}Your Personal AI Speaking Coach{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 2rem;">
+    <!-- Hero Section -->
+    <div class="card" style="background: linear-gradient(135deg, var(--bg) 0%, var(--card-bg) 100%); text-align: center; padding: 4rem 2rem;">
+        <h2 style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--primary);">Master the Art of Communication</h2>
+        <p style="font-size: 1.2rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 2rem;">
+            Practice your speaking skills, get instant AI feedback on your vocal variety, pace, and clarity, and track your progress over time.
+        </p>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary" style="font-size: 1.2rem; padding: 1rem 2rem;">
+            <i class="fas fa-play"></i> Start a Session
+        </a>
+    </div>
+
+    <!-- Features Grid -->
+    <h3 style="margin-top: 1rem; font-size: 1.5rem;">Explore Features</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+        
+        <!-- Practice Exercises -->
+        <a href="{% url 'exercises' %}" style="text-decoration: none; color: inherit;">
+            <div class="card" style="height: 100%; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.5)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                <div style="width: 50px; height: 50px; border-radius: 12px; background: rgba(99, 102, 241, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                    <i class="fas fa-dumbbell" style="font-size: 1.5rem; color: var(--primary);"></i>
+                </div>
+                <h4 style="font-size: 1.2rem; margin-bottom: 0.5rem;">Practice Exercises</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Hone your skills with curated speaking prompts ranging from self-introductions to complex problem-solving topics.</p>
+            </div>
+        </a>
+
+        <!-- Personal Tutor -->
+        <a href="{% url 'tutor' %}" style="text-decoration: none; color: inherit;">
+            <div class="card" style="height: 100%; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.5)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                <div style="width: 50px; height: 50px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                    <i class="fas fa-chalkboard-teacher" style="font-size: 1.5rem; color: var(--accent);"></i>
+                </div>
+                <h4 style="font-size: 1.2rem; margin-bottom: 0.5rem;">Personal Tutor</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Get personalized lesson plans and targeted advice to overcome your specific communication weaknesses.</p>
+            </div>
+        </a>
+
+        <!-- Resource Recommendation -->
+        <a href="{% url 'resources' %}" style="text-decoration: none; color: inherit;">
+            <div class="card" style="height: 100%; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.5)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                <div style="width: 50px; height: 50px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                    <i class="fas fa-book" style="font-size: 1.5rem; color: #f59e0b;"></i>
+                </div>
+                <h4 style="font-size: 1.2rem; margin-bottom: 0.5rem;">Resource Library</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Discover recommended books, articles, and videos to learn advanced public speaking techniques.</p>
+            </div>
+        </a>
+
+        <!-- AI Chatbot -->
+        <a href="{% url 'chatbot' %}" style="text-decoration: none; color: inherit;">
+            <div class="card" style="height: 100%; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.5)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                <div style="width: 50px; height: 50px; border-radius: 12px; background: rgba(236, 72, 153, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                    <i class="fas fa-robot" style="font-size: 1.5rem; color: #ec4899;"></i>
+                </div>
+                <h4 style="font-size: 1.2rem; margin-bottom: 0.5rem;">AI Chatbot Coach</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Have a quick text conversation with our AI coach to prepare for upcoming speeches or get instant advice.</p>
+            </div>
+        </a>
+
+    </div>
+</div>
+{% endblock %}

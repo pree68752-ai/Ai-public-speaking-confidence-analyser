@@ -1,0 +1,64 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Resources | SpeakIQ{% endblock %}
+{% block page_title %}Resource Library{% endblock %}
+{% block sub_title %}Curated resources to elevate your speaking and communication skills.{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 2rem;">
+    
+    <!-- Books Section -->
+    <div class="card">
+        <h2 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;"><i class="fas fa-book" style="color: var(--primary);"></i> Recommended Books</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+            
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #334155; border-radius: 0.75rem; padding: 1.5rem;">
+                <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #f8fafc;">Talk Like TED</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">by Carmine Gallo</p>
+                <p style="font-size: 0.95rem; line-height: 1.5;">Learn the 9 public-speaking secrets of the world's top minds. A must-read for mastering presentations.</p>
+            </div>
+            
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #334155; border-radius: 0.75rem; padding: 1.5rem;">
+                <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #f8fafc;">Crucial Conversations</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">by Kerry Patterson</p>
+                <p style="font-size: 0.95rem; line-height: 1.5;">Tools for talking when stakes are high. Essential for professional and interpersonal communication.</p>
+            </div>
+            
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #334155; border-radius: 0.75rem; padding: 1.5rem;">
+                <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #f8fafc;">Steal the Show</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">by Michael Port</p>
+                <p style="font-size: 0.95rem; line-height: 1.5;">How to guarantee a standing ovation for all the performances in your life.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Video Section -->
+    <div class="card">
+        <h2 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;"><i class="fas fa-video" style="color: #ef4444;"></i> Video Guides</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+            
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #334155; border-radius: 0.75rem; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #f8fafc;">How to speak so that people want to listen</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">TED Talk by Julian Treasure</p>
+                </div>
+                <a href="https://youtu.be/eIho2S0ZahI" target="_blank" class="btn" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; margin-top: 1rem; justify-content: center; width: 100%;">
+                    <i class="fas fa-play" style="font-size: 0.8rem;"></i> Watch on YouTube
+                </a>
+            </div>
+
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #334155; border-radius: 0.75rem; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #f8fafc;">Your body language may shape who you are</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">TED Talk by Amy Cuddy</p>
+                </div>
+                <a href="https://youtu.be/Ks-_Mh1QhMc" target="_blank" class="btn" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; margin-top: 1rem; justify-content: center; width: 100%;">
+                    <i class="fas fa-play" style="font-size: 0.8rem;"></i> Watch on YouTube
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

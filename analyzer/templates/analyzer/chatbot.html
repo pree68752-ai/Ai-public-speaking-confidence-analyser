@@ -1,0 +1,362 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}AI Chatbot | SpeakIQ{% endblock %}
+{% block page_title %}AI Speaking Coach{% endblock %}
+{% block sub_title %}Powered by Gemini AI — ask anything about speaking, confidence, or your analysis results.{% endblock %}
+
+{% block content %}
+<style>
+    .chat-wrap { display: flex; flex-direction: column; height: 640px; border-radius: 1rem; overflow: hidden; border: 1px solid #334155; }
+    .chat-header { padding: 1.2rem 1.5rem; border-bottom: 1px solid #334155; display: flex; align-items: center; gap: 1rem; background: #1e293b; }
+    .chat-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--primary); display:flex; justify-content:center; align-items:center; flex-shrink:0; }
+    .chat-messages { flex-grow: 1; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.2rem; background: #0f172a; }
+    .chat-footer { padding: 1rem 1.5rem; border-top: 1px solid #334155; background: #1e293b; }
+    .chat-form { display: flex; gap: 0.8rem; }
+    .chat-input { flex-grow:1; background:#0f172a; border:1px solid #334155; color:var(--text); padding:0.75rem 1.2rem; border-radius:2rem; font-family:'Inter',sans-serif; font-size:0.95rem; outline:none; transition: border-color 0.2s; }
+    .chat-input:focus { border-color: var(--primary); }
+    .chat-send { border-radius:2rem; padding:0.75rem 1.5rem; }
+
+    /* Message bubbles */
+    .msg-user { align-self: flex-end; max-width: 78%; background: var(--primary); color: white; padding: 0.9rem 1.2rem; border-radius: 1.2rem 0.3rem 1.2rem 1.2rem; font-size:0.95rem; line-height:1.6; }
+    .msg-bot-wrap { align-self: flex-start; max-width: 88%; display: flex; gap: 0.8rem; }
+    .msg-bot-bubble { background: #1e293b; border: 1px solid #334155; padding: 1.1rem 1.3rem; border-radius: 0.3rem 1.2rem 1.2rem 1.2rem; font-size:0.93rem; line-height:1.7; }
+
+    /* Structured sections */
+    .section-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; margin-top: 1rem; display: flex; align-items: center; gap: 0.4rem; }
+    .section-label:first-child { margin-top: 0; }
+    .section-answer .section-label { color: #60a5fa; }
+    .section-script .section-label { color: #34d399; }
+    .section-tips .section-label { color: #f59e0b; }
+    .section-script p { font-style: italic; background: rgba(52,211,153,0.07); border-left: 3px solid #34d399; padding: 0.7rem 1rem; border-radius: 0.3rem; margin:0; }
+    .section-tips ul { margin: 0; padding-left: 1.2rem; }
+    .section-tips ul li { margin-bottom: 0.3rem; }
+
+    /* Typing dots */
+    .typing-dots span { display:inline-block; width:7px; height:7px; margin:0 2px; background:#94a3b8; border-radius:50%; animation: bounce 1.2s infinite; }
+    .typing-dots span:nth-child(2){animation-delay:.2s}
+    .typing-dots span:nth-child(3){animation-delay:.4s}
+    @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-8px)} }
+
+    /* Quick prompts */
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .quick-btn { background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.4); color: #a5b4fc; padding: 0.35rem 0.9rem; border-radius: 2rem; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+    .quick-btn:hover { background: rgba(99,102,241,0.3); }
+</style>
+
+<div class="card" style="padding:0;">
+    <div class="chat-wrap">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="chat-avatar"><i class="fas fa-robot" style="color:white; font-size:1.1rem;"></i></div>
+            <div>
+                <h3 style="font-size:1rem; margin-bottom:0.15rem;">Coach AI</h3>
+                <span style="font-size:0.78rem; color:var(--accent); display:flex; align-items:center; gap:0.3rem;">
+                    <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent);"></span> Online · Powered by Gemini
+                </span>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="chat-messages" class="chat-messages">
+            <div class="msg-bot-wrap">
+                <div class="chat-avatar" style="width:32px;height:32px;flex-shrink:0;"><i class="fas fa-robot" style="color:white;font-size:0.85rem;"></i></div>
+                <div class="msg-bot-bubble">
+                    <p style="margin:0;">👋 Hello! I'm your AI Speaking Coach, powered by Gemini. Ask me anything — speech analysis results, how to improve confidence, pronunciation tips, or public speaking advice. I'll give you a structured answer with a practice script!</p>
+                    <div class="quick-prompts">
+                        <button class="quick-btn" onclick="quickSend(this)">How do I speak with more confidence?</button>
+                        <button class="quick-btn" onclick="quickSend(this)">My pace score was low, how can I improve?</button>
+                        <button class="quick-btn" onclick="quickSend(this)">How do I reduce filler words like "um"?</button>
+                        <button class="quick-btn" onclick="quickSend(this)">Give me a pronunciation exercise.</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="chat-footer">
+            <form id="chat-form" class="chat-form">
+                {% csrf_token %}
+                <button type="button" id="voice-btn" class="btn" style="border-radius:2rem; padding:0.75rem 1rem; background: #334155; color: white;" onclick="startVoiceInput()" title="Voice Input">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <input type="text" id="chat-input" class="chat-input" placeholder="Ask your coach anything... (Type or use mic)" autocomplete="off">
+                <button type="submit" class="btn btn-primary chat-send">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    const messages = document.getElementById('chat-messages');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    function quickSend(btn) {
+        input.value = btn.textContent;
+        form.dispatchEvent(new Event('submit'));
+    }
+
+    function addUserMsg(text) {
+        const div = document.createElement('div');
+        div.className = 'msg-user';
+        div.textContent = text;
+        messages.appendChild(div);
+        scrollBottom();
+    }
+
+    function addTyping() {
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-bot-wrap';
+        wrap.id = 'typing-indicator';
+        wrap.innerHTML = `
+            <div class="chat-avatar" style="width:32px;height:32px;flex-shrink:0;"><i class="fas fa-robot" style="color:white;font-size:0.85rem;"></i></div>
+            <div class="msg-bot-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+        messages.appendChild(wrap);
+        scrollBottom();
+    }
+
+    function removeTyping() {
+        const t = document.getElementById('typing-indicator');
+        if (t) t.remove();
+    }
+
+    function parseAndRenderReply(text) {
+        // Parse the structured sections
+        const extractSection = (regex) => {
+            const match = text.match(regex);
+            return match && match[1] ? match[1].trim() : null;
+        };
+
+        const answer = extractSection(/Answer:\s*([\s\S]*?)(?=Recommended Videos:|Practice Exercises:|Daily Speaking Task:|Reading Practice Script:|Speaking Tips:|$)/i);
+        const videos = extractSection(/Recommended Videos:\s*([\s\S]*?)(?=Practice Exercises:|Daily Speaking Task:|Reading Practice Script:|Speaking Tips:|$)/i);
+        const exercises = extractSection(/Practice Exercises:\s*([\s\S]*?)(?=Daily Speaking Task:|Reading Practice Script:|Speaking Tips:|$)/i);
+        const dailyTask = extractSection(/Daily Speaking Task:\s*([\s\S]*?)(?=Reading Practice Script:|Speaking Tips:|$)/i);
+        const script = extractSection(/Reading Practice Script:\s*([\s\S]*?)(?=Speaking Tips:|$)/i);
+        const tips = extractSection(/Speaking Tips:\s*([\s\S]*?)$/i);
+
+        let html = '';
+
+        if (answer) {
+            html += `<div class="section-answer" style="margin-top:1rem;">
+                        <div class="section-label"><i class="fas fa-comment-dots"></i> Coach's Answer</div>
+                        <p style="margin:0;">${escHtml(answer)}</p>
+                     </div>`;
+        }
+
+        if (videos) {
+            html += `<div class="section-videos" style="margin-top:1rem;">
+                        <div class="section-label" style="color: #ef4444;"><i class="fab fa-youtube"></i> Recommended Videos</div>
+                        <p style="margin:0;">${escHtml(videos)}</p>
+                     </div>`;
+        }
+
+        if (exercises) {
+            html += `<div class="section-exercises" style="margin-top:1rem;">
+                        <div class="section-label" style="color: #8b5cf6;"><i class="fas fa-dumbbell"></i> Practice Exercises</div>
+                        <p style="margin:0;">${escHtml(exercises)}</p>
+                     </div>`;
+        }
+
+        if (dailyTask) {
+            html += `<div class="section-task" style="margin-top:1rem;">
+                        <div class="section-label" style="color: #f97316;"><i class="fas fa-tasks"></i> Daily Speaking Task</div>
+                        <p style="margin:0;">${escHtml(dailyTask)}</p>
+                     </div>`;
+        }
+
+        if (script) {
+            html += `<div class="section-script" style="margin-top:1rem;">
+                        <div class="section-label" style="color: #34d399;"><i class="fas fa-book-open"></i> Reading Practice Script</div>
+                        <p>${escHtml(script)}</p>
+                        <button onclick="copyScript(this)" style="margin-top:0.5rem; background:rgba(52,211,153,0.1); border:1px solid #34d399; color:#34d399; padding:0.3rem 0.8rem; border-radius:1rem; font-size:0.78rem; cursor:pointer;">
+                            <i class="fas fa-copy"></i> Copy Script
+                        </button>
+                     </div>`;
+        }
+
+        if (tips) {
+            const lines = tips.split(/\n|•/).map(t => t.trim()).filter(t => t.length > 0);
+            const liItems = lines.map(t => `<li>${escHtml(t)}</li>`).join('');
+            html += `<div class="section-tips" style="margin-top:1rem;">
+                        <div class="section-label" style="color: #f59e0b;"><i class="fas fa-lightbulb"></i> Speaking Tips</div>
+                        <ul>${liItems}</ul>
+                     </div>`;
+        }
+
+        // Fallback: plain text if no sections found
+        if (!html) {
+            html = `<p style="margin:0;">${escHtml(text)}</p>`;
+        }
+
+        return html;
+    }
+
+    function addBotMsg(text) {
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-bot-wrap';
+        wrap.innerHTML = `
+            <div class="chat-avatar" style="width:32px;height:32px;flex-shrink:0;">
+                <i class="fas fa-robot" style="color:white;font-size:0.85rem;"></i>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; max-width: 100%;">
+                <div class="msg-bot-bubble" data-fulltext="${escHtml(text).replace(/"/g, '&quot;')}">${parseAndRenderReply(text)}</div>
+                <button class="btn" style="align-self: flex-start; padding: 0.3rem 0.7rem; font-size: 0.8rem; background: #334155; color: white; border-radius: 1rem;" onclick="speakText(this)">
+                    <i class="fas fa-volume-up"></i> Listen
+                </button>
+            </div>`;
+        messages.appendChild(wrap);
+        scrollBottom();
+    }
+
+    function addErrorMsg(msg) {
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-bot-wrap';
+        wrap.innerHTML = `
+            <div class="chat-avatar" style="width:32px;height:32px;flex-shrink:0;background:#ef4444;"><i class="fas fa-exclamation" style="color:white;font-size:0.85rem;"></i></div>
+            <div class="msg-bot-bubble" style="border-color:#ef4444;"><p style="margin:0;color:#fca5a5;">${escHtml(msg)}</p></div>`;
+        messages.appendChild(wrap);
+        scrollBottom();
+    }
+
+    function copyScript(btn) {
+        const p = btn.previousElementSibling;
+        navigator.clipboard.writeText(p.textContent).then(() => {
+            btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+            setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy"></i> Copy Script'; }, 2000);
+        });
+    }
+
+    function escHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    }
+
+    function scrollBottom() {
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+
+        // Stop any current speaking before sending a new message
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+
+        addUserMsg(text);
+        input.value = '';
+        addTyping();
+
+        try {
+            const res = await fetch('/api/chatbot/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            removeTyping();
+            if (data.reply) {
+                addBotMsg(data.reply);
+            } else {
+                addErrorMsg(data.error || 'Something went wrong. Please try again.');
+            }
+        } catch (err) {
+            removeTyping();
+            addErrorMsg('Network error. Please check your connection.');
+        }
+    });
+
+    // --- Voice Assistant Features ---
+    let recognition;
+    function startVoiceInput() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            alert("Your browser does not support speech recognition. Please try Chrome or Edge.");
+            return;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        const micBtn = document.getElementById('voice-btn');
+        micBtn.style.color = '#ef4444';
+        micBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+
+        recognition.start();
+
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            input.value = transcript;
+            micBtn.style.color = 'white';
+            micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+            // Auto-submit after voice input
+            setTimeout(() => {
+                form.dispatchEvent(new Event('submit'));
+            }, 500);
+        };
+
+        recognition.onerror = function(event) {
+            micBtn.style.color = 'white';
+            micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+            console.error("Speech recognition error:", event.error);
+        };
+
+        recognition.onend = function() {
+            micBtn.style.color = 'white';
+            micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+        };
+    }
+
+    // AI Voice Output (Text to Speech)
+    function speakText(btn) {
+        if (!('speechSynthesis' in window)) {
+            alert("Your browser does not support text-to-speech.");
+            return;
+        }
+
+        // Cancel any ongoing speech
+        window.speechSynthesis.cancel();
+
+        // Get the full text stored in data attribute
+        const bubble = btn.previousElementSibling;
+        const textToSpeak = bubble.getAttribute('data-fulltext') || bubble.textContent;
+
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        
+        // Try to get a good English voice
+        const voices = window.speechSynthesis.getVoices();
+        const preferredVoice = voices.find(v => v.lang.includes('en') && v.name.includes('Google')) || voices.find(v => v.lang.includes('en'));
+        if (preferredVoice) utterance.voice = preferredVoice;
+
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+
+        btn.innerHTML = '<i class="fas fa-stop"></i> Stop';
+        btn.onclick = () => stopSpeaking(btn);
+
+        utterance.onend = () => {
+            btn.innerHTML = '<i class="fas fa-volume-up"></i> Listen';
+            btn.onclick = () => speakText(btn);
+        };
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeaking(btn) {
+        window.speechSynthesis.cancel();
+        btn.innerHTML = '<i class="fas fa-volume-up"></i> Listen';
+        btn.onclick = () => speakText(btn);
+    }
+</script>
+{% endblock %}
